@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHEDRAUI | Dashboard Abasto S11 · KAM Genomma Lab</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #0f1923;
+            color: #e8eaf0;
+            min-height: 100vh;
+        }
+        /* ── HEADER ── */
+        .header {
+            background: linear-gradient(135deg, #1a0000 0%, #c8000a 40%, #e8000d 60%, #1a0000 100%);
+            padding: 20px 30px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 3px solid #e8000d;
+            box-shadow: 0 4px 20px rgba(232,0,13,0.4);
+        }
+        .header-left { display: flex; align-items: center; gap: 20px; }
+        .logo-box {
+            background: white; color: #e8000d;
+            padding: 8px 16px; border-radius: 6px;
+            font-size: 22px; font-weight: 900; letter-spacing: 2px;
+        }
+        .header-title { }
+        .header-title h1 { font-size: 20px; font-weight: 700; color: white; letter-spacing: 1px; }
+        .header-title p { font-size: 12px; color: rgba(255,255,255,0.75); margin-top: 3px; }
+        .header-right { display: flex; align-items: center; gap: 15px; }
+        .badge-semana {
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+            padding: 6px 14px; border-radius: 20px;
+            font-size: 13px; color: white; font-weight: 600;
+        }
+        .live-dot {
+            display: inline-block; width: 8px; height: 8px;
+            background: #00e676; border-radius: 50%;
+            animation: pulse 1.5s infinite; margin-right: 6px;
+        }
+        @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.5; transform:scale(0.8); } }
+        /* ── LAYOUT ── */
+        .container { padding: 20px 25px; max-width: 1600px; margin: 0 auto; }
+        /* ── KPI CARDS ── */
+        .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 22px; }
+        .kpi-card {
+            background: #16212d; border: 1px solid #1e3048;
+            border-radius: 10px; padding: 16px 18px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(232,0,13,0.2); }
+        .kpi-card.red { border-left: 4px solid #e8000d; }
+        .kpi-card.green { border-left: 4px solid #00c853; }
+        .kpi-card.yellow { border-left: 4px solid #ffb300; }
+        .kpi-card.blue { border-left: 4px solid #2979ff; }
+        .kpi-label { font-size: 10px; color: #8ca0b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .kpi-value { font-size: 26px; font-weight: 700; color: #ffffff; }
+        .kpi-value.neg { color: #ff4444; }
+        .kpi-value.pos { color: #00c853; }
+        .kpi-sub { font-size: 11px; color: #8ca0b8; margin-top: 5px; }
+        /* ── PANELS ── */
+        .panel { background: #16212d; border: 1px solid #1e3048; border-radius: 10px; padding: 18px; }
+        .panel-title {
+            font-size: 13px; font-weight: 700; color: #e8000d;
+            text-transform: uppercase; letter-spacing: 1px;
+            margin-bottom: 15px; padding-bottom: 10px;
+            border-bottom: 1px solid #1e3048;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+        /* ── SEMÁFORO ── */
+        .semaforo-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+        .sem-col { background: #16212d; border-radius: 10px; padding: 16px; }
+        .sem-col.rojo { border-top: 3px solid #e8000d; }
+        .sem-col.amarillo { border-top: 3px solid #ffb300; }
+        .sem-col.verde { border-top: 3px solid #00c853; }
+        .sem-header { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+        .sem-header.rojo { color: #ff4444; }
+        .sem-header.amarillo { color: #ffb300; }
+        .sem-header.verde { color: #00c853; }
+        .sem-item {
+            padding: 8px 10px; border-radius: 6px; margin-bottom: 6px;
+            font-size: 11px; background: rgba(255,255,255,0.04);
+        }
+        .sem-item strong { display: block; font-size: 12px; margin-bottom: 2px; }
+        .sem-item .impacto { color: #ffb300; font-weight: 600; }
+        .sem-item .accion { color: #8ca0b8; }
+        /* ── TABLES ── */
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th {
+            background: #1e3048; color: #8ca0b8; font-weight: 600;
+            padding: 9px 10px; text-align: left; font-size: 11px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        td { padding: 8px 10px; border-bottom: 1px solid #1a2a3a; }
+        tr:hover td { background: rgba(232,0,13,0.05); }
+        .pos { color: #00c853; font-weight: 600; }
+        .neg { color: #ff4444; font-weight: 600; }
+        .badge-rojo {
+            background: rgba(232,0,13,0.2); color: #ff4444;
+            padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700;
+            border: 1px solid rgba(232,0,13,0.4);
+        }
+        .badge-amarillo {
+            background: rgba(255,179,0,0.2); color: #ffb300;
+            padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700;
+            border: 1px solid rgba(255,179,0,0.4);
+        }
+        .badge-verde {
+            background: rgba(0,200,83,0.2); color: #00c853;
+            padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700;
+            border: 1px solid rgba(0,200,83,0.4);
+        }
+        /* ── CANVAS ── */
+        .chart-container { position: relative; }
+        /* ── FOOTER ── */
+        .footer {
+            text-align: center; padding: 20px; margin-top: 20px;
+            color: #4a6280; font-size: 11px;
+            border-top: 1px solid #1e3048;
+        }
+        .footer span { color: #e8000d; }
+        /* ── SCROLLABLE TABLE ── */
+        .table-scroll { max-height: 340px; overflow-y: auto; }
+        .table-scroll::-webkit-scrollbar { width: 4px; }
+        .table-scroll::-webkit-scrollbar-track { background: #0f1923; }
+        .table-scroll::-webkit-scrollbar-thumb { background: #e8000d; border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="header-left">
+        <div class="logo-box">CHEDRAUI</div>
+        <div class="header-title">
+            <h1>ANÁLISIS DE NIVEL DE ABASTO · SEMANA 11</h1>
+            <p>KAM Intelligence · Genomma Lab · Gerardo Benitez | 26 de Marzo 2026</p>
+        </div>
+    </div>
+    <div class="header-right">
+        <div class="badge-semana">
+            <span class="live-dot"></span>SEMANA S11 · 2026 · DATOS REALES
+        </div>
+    </div>
+</div>
+
+<div class="container">
+
+<!-- KPIs -->
+<div class="kpi-grid">
+    <div class="kpi-card green">
+        <div class="kpi-label">Venta YTD 2026</div>
+        <div class="kpi-value pos">$77.0M</div>
+        <div class="kpi-sub">Venta neta acumulada</div>
+    </div>
+    <div class="kpi-card green">
+        <div class="kpi-label">Var vs Año Anterior</div>
+        <div class="kpi-value pos">+6.6%</div>
+        <div class="kpi-sub">Crecimiento YTD</div>
+    </div>
+    <div class="kpi-card green">
+        <div class="kpi-label">% In Stock</div>
+        <div class="kpi-value pos">94.0%</div>
+        <div class="kpi-sub">Nivel de abasto S11</div>
+    </div>
+    <div class="kpi-card yellow">
+        <div class="kpi-label">DDI Promedio</div>
+        <div class="kpi-value">78 días</div>
+        <div class="kpi-sub">Días de inventario OH</div>
+    </div>
+    <div class="kpi-card red">
+        <div class="kpi-label">Quiebres Activos</div>
+        <div class="kpi-value neg">3,785</div>
+        <div class="kpi-sub">Registros inv en cero</div>
+    </div>
+    <div class="kpi-card yellow">
+        <div class="kpi-label">Fill Rate S11</div>
+        <div class="kpi-value ">88.1%</div>
+        <div class="kpi-sub">Cajas recibidas/pedidas</div>
+    </div>
+</div>
+
+<!-- SEMÁFORO -->
+<div class="semaforo-grid">
+    <div class="sem-col rojo">
+        <div class="sem-header rojo">🔴 CRÍTICOS — Acción HOY</div>
+        
+        <div class="sem-item">
+            <strong>Tío Nacho · Shampoo Tio Nachito 9055 2  En 1</strong>
+            <span class="impacto">VtaNta: $33K</span><br>
+            <span class="accion">Reabastecer urgente · InStock: 0%</span>
+        </div>
+        <div class="sem-item">
+            <strong>Asepxia · Crema Exfoliante Asepxia Carbón 1 Pza</strong>
+            <span class="impacto">VtaNta: $4K</span><br>
+            <span class="accion">Reabastecer urgente · InStock: 0%</span>
+        </div>
+        <div class="sem-item">
+            <strong>Suerox · Suero Suerox Menta Fresca 630 Ml</strong>
+            <span class="impacto">VtaNta: $2K</span><br>
+            <span class="accion">Reabastecer urgente · InStock: 0%</span>
+        </div>
+        <div class="sem-item">
+            <strong>Asepxia · Jabón Liquido Asepxia Carbón 1 Pza 200</strong>
+            <span class="impacto">VtaNta: $1K</span><br>
+            <span class="accion">Reabastecer urgente · InStock: 0%</span>
+        </div>
+        <div class="sem-item">
+            <strong>Fermodyl · Tratcap Fermodual Manto Postinte 240Ml</strong>
+            <span class="impacto">VtaNta: $555</span><br>
+            <span class="accion">Reabastecer urgente · InStock: 0%</span>
+        </div>
+        <div class="sem-item">
+            <strong>Fermodyl · Tratcap Fermodil Humecta Maxima 60Ml</strong>
+            <span class="impacto">VtaNta: $429</span><br>
+            <span class="accion">Reabastecer urgente · InStock: 0%</span>
+        </div>
+        <div class="sem-item">
+            <strong>Nordiko · Jabon Tocador Nordiko 3 Piezas Barra O</strong>
+            <span class="impacto">VtaNta: $148</span><br>
+            <span class="accion">Reabastecer urgente · InStock: 0%</span>
+        </div>
+        <div class="sem-item">
+            <strong>Fermodyl · Tratcap Fermodil Fortaleci Extrem 60Ml</strong>
+            <span class="impacto">VtaNta: $79</span><br>
+            <span class="accion">Reabastecer urgente · InStock: 0%</span>
+        </div>
+    </div>
+    <div class="sem-col amarillo">
+        <div class="sem-header amarillo">🟡 ATENCIÓN — Esta semana</div>
+        
+        <div class="sem-item">
+            <strong>Asepxia · Jabon Facial Asepxia Exfoliante Piñ</strong>
+            <span class="impacto">InStock: 0%</span><br>
+            <span class="accion">DDI: 0d · Orden preventiva</span>
+        </div>
+        <div class="sem-item">
+            <strong>Fermodyl · Tratcap Fermodyl Energrepara Ampo 4</strong>
+            <span class="impacto">InStock: 0%</span><br>
+            <span class="accion">DDI: 1d · Orden preventiva</span>
+        </div>
+        <div class="sem-item">
+            <strong>Pomada De La Campana · Pomada Campana Tepezcohuite Tarro 3</strong>
+            <span class="impacto">InStock: 1%</span><br>
+            <span class="accion">DDI: 9d · Orden preventiva</span>
+        </div>
+        <div class="sem-item">
+            <strong>Coledia · Coledia Antioxidante 45 Tab</strong>
+            <span class="impacto">InStock: 4%</span><br>
+            <span class="accion">DDI: 89d · Orden preventiva</span>
+        </div>
+        <div class="sem-item">
+            <strong>Fermodyl · Shampoo Fermodyl 400 Ml Reestructur</strong>
+            <span class="impacto">InStock: 5%</span><br>
+            <span class="accion">DDI: 19d · Orden preventiva</span>
+        </div>
+        <div class="sem-item">
+            <strong>Asepxia · Jabón Asepxia 4 Neutro Derma 100 Gr</strong>
+            <span class="impacto">InStock: 5%</span><br>
+            <span class="accion">DDI: 23d · Orden preventiva</span>
+        </div>
+        <div class="sem-item">
+            <strong>Groomen · Maquina Afeitar Groomen 300 3 Hojas</strong>
+            <span class="impacto">InStock: 6%</span><br>
+            <span class="accion">DDI: 23d · Orden preventiva</span>
+        </div>
+        <div class="sem-item">
+            <strong>Fermodyl · Tratcap Maevans Natural Alacmagnif </strong>
+            <span class="impacto">InStock: 8%</span><br>
+            <span class="accion">DDI: 16d · Orden preventiva</span>
+        </div>
+    </div>
+    <div class="sem-col verde">
+        <div class="sem-header verde">🟢 OPORTUNIDADES — Capitalizar</div>
+        
+        <div class="sem-item">
+            <strong>Lomecan V · Lomecan V Shampoo Fresh 200Ml</strong>
+            <span class="impacto" style="color:#00c853">+57% vs AA</span><br>
+            <span class="accion">InStock: 87% · Incrementar pedido</span>
+        </div>
+        <div class="sem-item">
+            <strong>Next · Next 10 Tabletas</strong>
+            <span class="impacto" style="color:#00c853">+22% vs AA</span><br>
+            <span class="accion">InStock: 99% · Incrementar pedido</span>
+        </div>
+        <div class="sem-item">
+            <strong>Xl-3 · Xl-3 Xtra 12 Caps</strong>
+            <span class="impacto" style="color:#00c853">+16% vs AA</span><br>
+            <span class="accion">InStock: 96% · Incrementar pedido</span>
+        </div>
+    </div>
+</div>
+
+<!-- GRAFICAS ROW 1 -->
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">📈 Tendencia Semanal — Piezas Vendidas & Inventario</div>
+        <div class="chart-container" style="height:260px">
+            <canvas id="chartTendencia"></canvas>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-title">📦 Fill Rate por Semana</div>
+        <div class="chart-container" style="height:260px">
+            <canvas id="chartFR"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- GRAFICAS ROW 2 -->
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">🏆 Top 10 SKUs por Venta Acumulada</div>
+        <div class="chart-container" style="height:300px">
+            <canvas id="chartTopSKU"></canvas>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-title">📊 Fill Rate por Marca — Última Semana</div>
+        <div class="chart-container" style="height:300px">
+            <canvas id="chartFRMarca"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- TABLA MARCAS -->
+<div class="panel" style="margin-bottom:18px">
+    <div class="panel-title">🏷️ Ranking Marcas — Desempeño YTD S11</div>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Marca</th>
+                    <th>Venta 2026</th>
+                    <th>Var vs AA</th>
+                    <th>In Stock</th>
+                    <th>DDI</th>
+                    <th>SKUs</th>
+                    <th>Semáforo</th>
+                </tr>
+            </thead>
+            <tbody>
+                
+        <tr>
+            <td><strong>Tío Nacho</strong></td>
+            <td>$11.6M</td>
+            <td class="neg">-2.9%</td>
+            <td>35.7%</td>
+            <td>32 días</td>
+            <td>30</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Suerox</strong></td>
+            <td>$7.5M</td>
+            <td class="pos">+7.9%</td>
+            <td>53.4%</td>
+            <td>81 días</td>
+            <td>17</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Teatrical</strong></td>
+            <td>$6.1M</td>
+            <td class="pos">+34.6%</td>
+            <td>32.8%</td>
+            <td>29 días</td>
+            <td>26</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Xl-3</strong></td>
+            <td>$4.1M</td>
+            <td class="pos">+14.4%</td>
+            <td>69.9%</td>
+            <td>30 días</td>
+            <td>3</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Cicatricure</strong></td>
+            <td>$4.1M</td>
+            <td class="neg">-4.0%</td>
+            <td>29.3%</td>
+            <td>66 días</td>
+            <td>25</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Lomecan V</strong></td>
+            <td>$3.5M</td>
+            <td class="neg">-6.0%</td>
+            <td>56.9%</td>
+            <td>94 días</td>
+            <td>10</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Vanart</strong></td>
+            <td>$3.3M</td>
+            <td class="neg">-16.0%</td>
+            <td>35.0%</td>
+            <td>31 días</td>
+            <td>15</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Asepxia</strong></td>
+            <td>$3.2M</td>
+            <td class="neg">-2.9%</td>
+            <td>29.9%</td>
+            <td>57 días</td>
+            <td>26</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Silkamedic</strong></td>
+            <td>$3.0M</td>
+            <td class="neg">-20.3%</td>
+            <td>41.4%</td>
+            <td>42 días</td>
+            <td>6</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Tukol</strong></td>
+            <td>$2.8M</td>
+            <td class="neg">-8.0%</td>
+            <td>54.6%</td>
+            <td>226 días</td>
+            <td>7</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Medicasp</strong></td>
+            <td>$2.7M</td>
+            <td class="pos">+48.7%</td>
+            <td>36.8%</td>
+            <td>38 días</td>
+            <td>3</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Next</strong></td>
+            <td>$2.6M</td>
+            <td class="pos">+13.6%</td>
+            <td>71.5%</td>
+            <td>215 días</td>
+            <td>3</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Alert</strong></td>
+            <td>$2.3M</td>
+            <td class="neg">-3.9%</td>
+            <td>29.2%</td>
+            <td>27 días</td>
+            <td>6</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Nordiko</strong></td>
+            <td>$1.8M</td>
+            <td class="pos">+1.0%</td>
+            <td>29.9%</td>
+            <td>29 días</td>
+            <td>5</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+        <tr>
+            <td><strong>Goicoechea</strong></td>
+            <td>$1.7M</td>
+            <td class="neg">-10.3%</td>
+            <td>45.3%</td>
+            <td>76 días</td>
+            <td>7</td>
+            <td><span class="badge-amarillo">ATENCION</span></td>
+        </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- QUIEBRES Y FR LADO A LADO -->
+<div class="grid-2">
+    <div class="panel">
+        <div class="panel-title">🚨 Quiebres Críticos — SKU con 0% In Stock</div>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr><th>#</th><th>Marca</th><th>Descripción</th><th>In Stock</th><th>Vta Acum</th><th>Acción</th></tr>
+                </thead>
+                <tbody>
+        <tr>
+            <td>#1</td>
+            <td><strong>Tío Nacho</strong></td>
+            <td>Shampoo Tio Nachito 9055 2  En 1</td>
+            <td style="color:#ff4444;font-weight:bold">0%</td>
+            <td>$33K</td>
+            <td><span class="badge-rojo">URGENTE</span></td>
+        </tr>
+        <tr>
+            <td>#2</td>
+            <td><strong>Asepxia</strong></td>
+            <td>Crema Exfoliante Asepxia Carbón 1 Pza</td>
+            <td style="color:#ff4444;font-weight:bold">0%</td>
+            <td>$4K</td>
+            <td><span class="badge-rojo">URGENTE</span></td>
+        </tr>
+        <tr>
+            <td>#3</td>
+            <td><strong>Suerox</strong></td>
+            <td>Suero Suerox Menta Fresca 630 Ml</td>
+            <td style="color:#ff4444;font-weight:bold">0%</td>
+            <td>$2K</td>
+            <td><span class="badge-rojo">URGENTE</span></td>
+        </tr>
+        <tr>
+            <td>#4</td>
+            <td><strong>Asepxia</strong></td>
+            <td>Jabón Liquido Asepxia Carbón 1 Pza 200</td>
+            <td style="color:#ff4444;font-weight:bold">0%</td>
+            <td>$1K</td>
+            <td><span class="badge-rojo">URGENTE</span></td>
+        </tr>
+        <tr>
+            <td>#5</td>
+            <td><strong>Fermodyl</strong></td>
+            <td>Tratcap Fermodual Manto Postinte 240Ml</td>
+            <td style="color:#ff4444;font-weight:bold">0%</td>
+            <td>$555</td>
+            <td><span class="badge-rojo">URGENTE</span></td>
+        </tr>
+        <tr>
+            <td>#6</td>
+            <td><strong>Fermodyl</strong></td>
+            <td>Tratcap Fermodil Humecta Maxima 60Ml</td>
+            <td style="color:#ff4444;font-weight:bold">0%</td>
+            <td>$429</td>
+            <td><span class="badge-rojo">URGENTE</span></td>
+        </tr>
+        <tr>
+            <td>#7</td>
+            <td><strong>Nordiko</strong></td>
+            <td>Jabon Tocador Nordiko 3 Piezas Barra Ori</td>
+            <td style="color:#ff4444;font-weight:bold">0%</td>
+            <td>$148</td>
+            <td><span class="badge-rojo">URGENTE</span></td>
+        </tr>
+        <tr>
+            <td>#8</td>
+            <td><strong>Fermodyl</strong></td>
+            <td>Tratcap Fermodil Fortaleci Extrem 60Ml</td>
+            <td style="color:#ff4444;font-weight:bold">0%</td>
+            <td>$79</td>
+            <td><span class="badge-rojo">URGENTE</span></td>
+        </tr></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-title">📋 Fill Rate por Marca — Semana 11 (Peores)</div>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr><th>Marca</th><th>FR Ult. Sem</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+        <tr>
+            <td>Dalay</td>
+            <td style="color:#ff4444;font-weight:bold">0.0%</td>
+            <td>🔴</td>
+        </tr>
+        <tr>
+            <td>Coledia</td>
+            <td style="color:#ff4444;font-weight:bold">7.1%</td>
+            <td>🔴</td>
+        </tr>
+        <tr>
+            <td>Siluet 40</td>
+            <td style="color:#ff4444;font-weight:bold">12.7%</td>
+            <td>🔴</td>
+        </tr>
+        <tr>
+            <td>Novamil</td>
+            <td style="color:#ff4444;font-weight:bold">23.9%</td>
+            <td>🔴</td>
+        </tr>
+        <tr>
+            <td>Nasalub</td>
+            <td style="color:#ff4444;font-weight:bold">30.7%</td>
+            <td>🔴</td>
+        </tr>
+        <tr>
+            <td>Fermodyl</td>
+            <td style="color:#ff4444;font-weight:bold">55.0%</td>
+            <td>🔴</td>
+        </tr>
+        <tr>
+            <td>Silkamedic</td>
+            <td style="color:#ff4444;font-weight:bold">61.5%</td>
+            <td>🔴</td>
+        </tr>
+        <tr>
+            <td>Tukol</td>
+            <td style="color:#ff4444;font-weight:bold">62.8%</td>
+            <td>🔴</td>
+        </tr>
+        <tr>
+            <td>Condon M</td>
+            <td style="color:#ff4444;font-weight:bold">63.6%</td>
+            <td>🔴</td>
+        </tr>
+        <tr>
+            <td>Asepxia</td>
+            <td style="color:#ffb300;font-weight:bold">72.8%</td>
+            <td>🟡</td>
+        </tr>
+        <tr>
+            <td>Gargax</td>
+            <td style="color:#ffb300;font-weight:bold">73.2%</td>
+            <td>🟡</td>
+        </tr>
+        <tr>
+            <td>Tio Nacho</td>
+            <td style="color:#ffb300;font-weight:bold">76.5%</td>
+            <td>🟡</td>
+        </tr>
+        <tr>
+            <td>Colonia Sanborns</td>
+            <td style="color:#ffb300;font-weight:bold">81.8%</td>
+            <td>🟡</td>
+        </tr>
+        <tr>
+            <td>Loseca</td>
+            <td style="color:#ffb300;font-weight:bold">86.1%</td>
+            <td>🟡</td>
+        </tr>
+        <tr>
+            <td>Vanart</td>
+            <td style="color:#ffb300;font-weight:bold">86.4%</td>
+            <td>🟡</td>
+        </tr></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- CPFR RECOMENDACIONES -->
+<div class="panel" style="margin-top:18px;margin-bottom:18px">
+    <div class="panel-title">🎯 CPFR — Plan de Acción S11 → S12</div>
+    <table>
+        <thead>
+            <tr><th>Prioridad</th><th>Marca</th><th>SKU / Descripción</th><th>Acción CPFR</th><th>Impacto $</th><th>Fecha</th></tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td>🔴 URGENTE</td>
+            <td><strong>Tío Nacho</strong></td>
+            <td>Shampoo Tio Nachito 9055 2  En 1</td>
+            <td>Reabastecer inmediatamente</td>
+            <td style="color:#00c853;font-weight:bold">$3K</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🔴 URGENTE</td>
+            <td><strong>Asepxia</strong></td>
+            <td>Crema Exfoliante Asepxia Carbón 1 Pza</td>
+            <td>Reabastecer inmediatamente</td>
+            <td style="color:#00c853;font-weight:bold">$399</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🔴 URGENTE</td>
+            <td><strong>Suerox</strong></td>
+            <td>Suero Suerox Menta Fresca 630 Ml</td>
+            <td>Reabastecer inmediatamente</td>
+            <td style="color:#00c853;font-weight:bold">$173</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🔴 URGENTE</td>
+            <td><strong>Asepxia</strong></td>
+            <td>Jabón Liquido Asepxia Carbón 1 Pza 200</td>
+            <td>Reabastecer inmediatamente</td>
+            <td style="color:#00c853;font-weight:bold">$124</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🔴 URGENTE</td>
+            <td><strong>Fermodyl</strong></td>
+            <td>Tratcap Fermodual Manto Postinte 240Ml</td>
+            <td>Reabastecer inmediatamente</td>
+            <td style="color:#00c853;font-weight:bold">$55</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🟡 ATENCION</td>
+            <td><strong>Asepxia</strong></td>
+            <td>Jabon Facial Asepxia Exfoliante Piña</td>
+            <td>Colocar orden preventiva esta semana</td>
+            <td style="color:#00c853;font-weight:bold">$0</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🟡 ATENCION</td>
+            <td><strong>Fermodyl</strong></td>
+            <td>Tratcap Fermodyl Energrepara Ampo 4Pza</td>
+            <td>Colocar orden preventiva esta semana</td>
+            <td style="color:#00c853;font-weight:bold">$27</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🟡 ATENCION</td>
+            <td><strong>Pomada De La Campana</strong></td>
+            <td>Pomada Campana Tepezcohuite Tarro 35G</td>
+            <td>Colocar orden preventiva esta semana</td>
+            <td style="color:#00c853;font-weight:bold">$1</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🟡 ATENCION</td>
+            <td><strong>Coledia</strong></td>
+            <td>Coledia Antioxidante 45 Tab</td>
+            <td>Colocar orden preventiva esta semana</td>
+            <td style="color:#00c853;font-weight:bold">$13</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🟡 ATENCION</td>
+            <td><strong>Fermodyl</strong></td>
+            <td>Shampoo Fermodyl 400 Ml Reestructuracio</td>
+            <td>Colocar orden preventiva esta semana</td>
+            <td style="color:#00c853;font-weight:bold">$155</td>
+            <td>Semana S02</td>
+        </tr>
+        <tr>
+            <td>🟢 OPORTUNIDAD</td>
+            <td><strong>Lomecan V</strong></td>
+            <td>Lomecan V Shampoo Fresh 200Ml</td>
+            <td>Incrementar pedido para capturar demanda</td>
+            <td style="color:#00c853;font-weight:bold">$8K</td>
+            <td>Semana S02-S03</td>
+        </tr>
+        <tr>
+            <td>🟢 OPORTUNIDAD</td>
+            <td><strong>Next</strong></td>
+            <td>Next 10 Tabletas</td>
+            <td>Incrementar pedido para capturar demanda</td>
+            <td style="color:#00c853;font-weight:bold">$13K</td>
+            <td>Semana S02-S03</td>
+        </tr>
+        <tr>
+            <td>🟢 OPORTUNIDAD</td>
+            <td><strong>Xl-3</strong></td>
+            <td>Xl-3 Xtra 12 Caps</td>
+            <td>Incrementar pedido para capturar demanda</td>
+            <td style="color:#00c853;font-weight:bold">$34K</td>
+            <td>Semana S02-S03</td>
+        </tr></tbody>
+    </table>
+</div>
+
+<!-- KPI EXTRA -->
+<div class="grid-3">
+    <div class="panel" style="text-align:center">
+        <div class="kpi-label">Alcance total activo</div>
+        <div class="kpi-value" style="font-size:32px">63,109</div>
+        <div class="kpi-sub">SKU × Tienda con venta activa</div>
+    </div>
+    <div class="panel" style="text-align:center">
+        <div class="kpi-label">Demanda semanal estimada</div>
+        <div class="kpi-value" style="font-size:32px">118,177</div>
+        <div class="kpi-sub">Piezas / semana (promedio 6 sem)</div>
+    </div>
+    <div class="panel" style="text-align:center">
+        <div class="kpi-label">Inventario inmovilizado</div>
+        <div class="kpi-value neg" style="font-size:32px">$13.9M</div>
+        <div class="kpi-sub">SKUs sin venta 8 semanas</div>
+    </div>
+</div>
+
+</div><!-- /container -->
+
+<div class="footer">
+    <strong>Genomma Lab</strong> · KAM Intelligence · <span>Gerardo Benitez</span> ·
+    Cuenta: <strong>Chedraui</strong> · S11 2026 · Powered by <span>Claude AI</span>
+</div>
+
+<script>
+Chart.defaults.color = '#8ca0b8';
+Chart.defaults.borderColor = '#1e3048';
+
+// ─── Chart 1: Tendencia semanal ───
+new Chart(document.getElementById('chartTendencia'), {
+    type: 'line',
+    data: {
+        labels: ['S046', 'S047', 'S048', 'S049', 'S050', 'S051', 'S052', 'S001'],
+        datasets: [{
+            label: 'Piezas Vendidas 2026',
+            data: [105125, 102404, 127327, 135046, 101782, 116899, 120008, 123800],
+            borderColor: '#e8000d',
+            backgroundColor: 'rgba(232,0,13,0.1)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.3,
+            pointBackgroundColor: '#e8000d',
+            pointRadius: 5,
+        }, {
+            label: 'Inventario (pzas)',
+            data: [1313526, 1283046, 1258269, 1294595, 1366653, 1452677, 1407537, 1363047],
+            borderColor: '#2979ff',
+            backgroundColor: 'rgba(41,121,255,0.05)',
+            borderWidth: 2,
+            fill: false,
+            tension: 0.3,
+            pointBackgroundColor: '#2979ff',
+            pointRadius: 4,
+            yAxisID: 'y2',
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#8ca0b8', font: { size: 11 } } } },
+        scales: {
+            x: { grid: { color: '#1e3048' } },
+            y: { grid: { color: '#1e3048' }, ticks: { callback: v => v.toLocaleString() } },
+            y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v.toLocaleString() } },
+        }
+    }
+});
+
+// ─── Chart 2: FR por semana ───
+new Chart(document.getElementById('chartFR'), {
+    type: 'bar',
+    data: {
+        labels: ['S001', 'S002', 'S003', 'S004', 'S005', 'S006', 'S007', 'S008', 'S009', 'S010'],
+        datasets: [{
+            label: '% Fill Rate',
+            data: [91.2, 59.1, 69.8, 82.1, 91.5, 94.9, 85.3, 92.6, 64.2, 95.1],
+            backgroundColor: [91.2, 59.1, 69.8, 82.1, 91.5, 94.9, 85.3, 92.6, 64.2, 95.1].map(v => v >= 90 ? 'rgba(0,200,83,0.7)' : v >= 80 ? 'rgba(255,179,0,0.7)' : 'rgba(232,0,13,0.7)'),
+            borderRadius: 4,
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { color: '#1e3048' } },
+            y: {
+                min: 0, max: 100,
+                grid: { color: '#1e3048' },
+                ticks: { callback: v => v + '%' }
+            },
+        }
+    }
+});
+
+// ─── Chart 3: Top 10 SKUs ───
+new Chart(document.getElementById('chartTopSKU'), {
+    type: 'bar',
+    data: {
+        labels: ['Xl-3 Xtra 12 Caps', 'Medicasp Shampoo 130Ml', 'Bio Electro 24 Tabletas', 'Xl-3 Vr 24 Tabs', 'Unesia Ungüento 20Gr', 'Silkamedic 30Gr', 'Suerox Adulto 8Iones Lima Limon 630', 'Next 10 Tabletas', 'Suerox Adulto 8Iones Uva 630Ml', 'Shampoo Tio Nacho Herbolaria 950 Ml'],
+        datasets: [{
+            label: 'Venta 2026 $',
+            data: [226608.0, 161913.0, 115164.0, 113468.0, 112988.0, 93404.0, 90139.0, 89550.0, 88969.0, 88653.0],
+            backgroundColor: 'rgba(232,0,13,0.75)',
+            borderRadius: 4,
+        }]
+    },
+    options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { color: '#1e3048' }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' } },
+            y: { grid: { color: '#1e3048' }, ticks: { font: { size: 10 } } },
+        }
+    }
+});
+
+// ─── Chart 4: FR por Marca ───
+const frMarcas = ['Dalay', 'Coledia', 'Siluet 40', 'Novamil', 'Nasalub', 'Fermodyl', 'Silkamedic', 'Tukol', 'Condon M', 'Asepxia', 'Gargax', 'Tio Nacho', 'Colonia Sanborns', 'Loseca', 'Vanart'];
+const frVals = [0.0, 7.1, 12.7, 23.9, 30.7, 55.0, 61.5, 62.8, 63.6, 72.8, 73.2, 76.5, 81.8, 86.1, 86.4];
+new Chart(document.getElementById('chartFRMarca'), {
+    type: 'bar',
+    data: {
+        labels: frMarcas,
+        datasets: [{
+            label: 'Fill Rate Ult. Sem %',
+            data: frVals,
+            backgroundColor: frVals.map(v => v === 0 ? 'rgba(100,100,100,0.5)' : v < 70 ? 'rgba(232,0,13,0.75)' : v < 90 ? 'rgba(255,179,0,0.75)' : 'rgba(0,200,83,0.75)'),
+            borderRadius: 4,
+        }]
+    },
+    options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { min:0, max:100, grid: { color: '#1e3048' }, ticks: { callback: v => v + '%' } },
+            y: { grid: { color: '#1e3048' }, ticks: { font: { size: 10 } } },
+        }
+    }
+});
+</script>
+</body>
+</html>
